@@ -155,15 +155,20 @@ export const useSupplier = () => {
   };
 
   // handleDelete: menampilkan konfirmasi lalu menghapus supplier dari API.
+  // handleDelete: menampilkan konfirmasi lalu menonaktifkan supplier dari API.
   const handleDelete = async (supplier) => {
+    const isAktif = supplier.status === "aktif";
+    const actionText = isAktif ? "dinonaktifkan" : "diaktifkan kembali";
+    const confirmColor = isAktif ? "#d33" : "#28a745"; // Merah kalau mau matiin, Hijau kalau mau ngidupin
+
     const result = await Swal.fire({
-      title: "Hapus supplier?",
-      text: `Data "${supplier.nama_supplier}" akan dihapus permanen.`,
-      icon: "warning",
+      title: "Ubah Status Supplier?",
+      text: `Supplier "${supplier.nama_supplier}" akan ${actionText}.`,
+      icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
+      confirmButtonColor: confirmColor,
       cancelButtonColor: "#0C2C55",
-      confirmButtonText: "Ya, Hapus",
+      confirmButtonText: `Ya, ${isAktif ? 'Nonaktifkan' : 'Aktifkan'}`,
       cancelButtonText: "Batal",
     });
 
@@ -173,26 +178,32 @@ export const useSupplier = () => {
       setActionSupplierId(supplier.id_supplier);
       setError("");
 
+      // Tetap tembak endpoint DELETE (karena di backend udah kita sulap jadi UPDATE)
       const res = await fetch(`${SUPPLIER_API}/${supplier.id_supplier}`, {
         method: "DELETE",
         headers: getAuthHeaders(),
       });
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data.message || "Gagal menghapus supplier");
+      if (!res.ok) throw new Error(data.message || "Gagal mengubah status supplier");
 
+      // Jangan di-filter (dihapus dari layar), tapi di-MAP (diubah status teksnya aja)
       setSuppliers((prev) =>
-        prev.filter((item) => item.id_supplier !== supplier.id_supplier)
+        prev.map((item) =>
+          item.id_supplier === supplier.id_supplier
+            ? { ...item, status: isAktif ? "nonaktif" : "aktif" }
+            : item
+        )
       );
 
       Swal.fire({
-        title: "Terhapus",
-        text: data.message || "Supplier berhasil dihapus.",
+        title: "Berhasil",
+        text: `Status supplier berhasil ${actionText}.`,
         icon: "success",
         confirmButtonColor: "#0C2C55",
       });
     } catch (deleteError) {
-      Swal.fire("Error", deleteError.message || "Gagal menghapus supplier", "error");
+      Swal.fire("Error", deleteError.message || "Gagal mengubah status", "error");
     } finally {
       setActionSupplierId(null);
     }
