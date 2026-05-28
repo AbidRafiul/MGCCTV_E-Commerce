@@ -18,47 +18,79 @@ export default function PembelianFormSection({
   isSubmitting,
 }) {
   return (
-    <Dialog open={isFormOpen} onOpenChange={(open) => !open && closeCreateForm()}>
+    <Dialog
+      open={isFormOpen}
+      onOpenChange={(open) => !open && closeCreateForm()}
+    >
       <DialogContent className="max-h-[90vh] overflow-hidden rounded-2xl bg-white p-0 sm:max-w-4xl">
         <DialogHeader className="border-b border-slate-200 bg-slate-50 px-6 py-5">
-          <DialogTitle className="text-lg font-bold text-slate-900">Tambah Pembelian</DialogTitle>
+          <DialogTitle className="text-lg font-bold text-slate-900">
+            Tambah Pembelian
+          </DialogTitle>
           <DialogDescription className="text-sm text-slate-500">
             Simpan data supplier, nomor faktur, dan tanggal pembelian.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleFormSubmit} className="flex max-h-[calc(90vh-92px)] flex-col">
+        <form
+          onSubmit={handleFormSubmit}
+          className="flex max-h-[calc(90vh-92px)] flex-col"
+        >
           <div className="space-y-5 overflow-y-auto px-6 py-5">
             <div className="grid gap-3 lg:grid-cols-[1fr_180px_180px]">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Supplier</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Supplier
+                </label>
                 <select
-                  name="id_supplier" value={formData.id_supplier} onChange={handleFormChange} required
+                  name="id_supplier"
+                  value={formData.id_supplier}
+                  onChange={handleFormChange}
+                  required
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 >
                   <option value="">-- Pilih supplier --</option>
-                  {suppliers.map((supplier) => (
-                    <option key={supplier.id_supplier} value={supplier.id_supplier}>{supplier.nama_supplier}</option>
-                  ))}
+
+                  {/*  Tambahkan filter di sini sebelum map */}
+                  {suppliers
+                    .filter((supplier) => supplier.status === "aktif")
+                    .map((supplier) => (
+                      <option
+                        key={supplier.id_supplier}
+                        value={supplier.id_supplier}
+                      >
+                        {supplier.nama_supplier}
+                      </option>
+                    ))}
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">No Faktur</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  No Faktur
+                </label>
                 <input
-                  type="text" name="no_faktur" value={formData.no_faktur} onChange={handleFormChange}
+                  type="text"
+                  name="no_faktur"
+                  value={formData.no_faktur}
+                  onChange={handleFormChange}
                   placeholder="Opsional"
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Tanggal</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Tanggal
+                </label>
                 <input
-                  type="date" name="tanggal" value={formData.tanggal} onChange={handleFormChange} required
+                  type="date"
+                  name="tanggal"
+                  value={formData.tanggal}
+                  onChange={handleFormChange}
+                  required
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
             </div>
-
           </div>
 
           <DialogFooter className="mx-0 mb-0 items-center justify-between rounded-none border-t border-slate-200 bg-white px-6 py-4 sm:flex-row">
@@ -72,10 +104,15 @@ export default function PembelianFormSection({
                 Batal
               </button>
               <button
-                type="submit" disabled={isSubmitting}
+                type="submit"
+                disabled={isSubmitting}
                 className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 disabled:bg-blue-400"
               >
-                {isSubmitting ? <Loader2 className="animate-spin" size={16} /> : <PlusCircle size={16} />}
+                {isSubmitting ? (
+                  <Loader2 className="animate-spin" size={16} />
+                ) : (
+                  <PlusCircle size={16} />
+                )}
                 {isSubmitting ? "Menyimpan..." : "Simpan Pembelian"}
               </button>
             </div>

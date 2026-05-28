@@ -132,12 +132,12 @@ const SupplierController = {
 
       res.status(200).json({
         success: true,
-        message: "Supplier berhasil dihapus",
+        message: "Supplier berhasil dinonaktifkan", // Ubah kata dihapus jadi dinonaktifkan
       });
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: "Gagal menghapus supplier",
+        message: "Gagal menonaktifkan supplier", // Ubah kata menghapus jadi menonaktifkan
         error: error.message,
       });
     }

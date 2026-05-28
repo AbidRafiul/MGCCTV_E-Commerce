@@ -60,7 +60,7 @@ const getPembelianOptions = async (req, res) => {
       ),
       db.query(
         `
-          SELECT id_supplier, nama_supplier
+          SELECT id_supplier, nama_supplier, status
           FROM ms_supplier
           ORDER BY nama_supplier ASC
         `,
