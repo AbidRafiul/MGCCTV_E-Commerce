@@ -33,7 +33,7 @@ const KategoriModel = {
   // 4. Tambah kategori baru
   create: async (namaKategori) => {
     const [result] = await connection.query(
-      "INSERT INTO ms_kategori (nama_kategori) VALUES (?)",
+      "INSERT INTO ms_kategori (nama_kategori) VALUES (?) RETURNING id_kategori",
       [namaKategori]
     );
     return result;

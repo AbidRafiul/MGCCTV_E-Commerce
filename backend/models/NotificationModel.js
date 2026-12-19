@@ -11,7 +11,7 @@ const NotificationModel = {
 
   getUnreadCount: async (userId) => {
     const [rows] = await connection.query(
-      "SELECT COUNT(*) as unreadCount FROM tr_notifikasi WHERE id_users = ? AND is_read = 0",
+      'SELECT COUNT(*)::int AS "unreadCount" FROM tr_notifikasi WHERE id_users = ? AND is_read = 0',
       [userId]
     );
     return rows[0].unreadCount;
@@ -35,7 +35,7 @@ const NotificationModel = {
 
   createNotification: async (id_users, id_transaksi, tipe, judul, pesan) => {
     const [result] = await connection.query(
-      "INSERT INTO tr_notifikasi (id_users, id_transaksi, tipe, judul, pesan, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, NOW())",
+      "INSERT INTO tr_notifikasi (id_users, id_transaksi, tipe, judul, pesan, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, NOW()) RETURNING id_notifikasi",
       [id_users, id_transaksi, tipe, judul, pesan]
     );
     return result;
@@ -47,12 +47,14 @@ const NotificationModel = {
       "SELECT id_users FROM ms_users WHERE role IN ('Admin', 'Superadmin')"
     );
 
-    if (admins.length > 0) {
+    const adminRows = Array.isArray(admins) ? admins : [];
+
+    if (adminRows.length > 0) {
       let query = "INSERT INTO tr_notifikasi (id_users, id_transaksi, tipe, judul, pesan, link_tujuan, is_read, created_at) VALUES ";
-      const placeholders = admins.map(() => "(?, ?, ?, ?, ?, ?, 0, NOW())").join(", ");
+      const placeholders = adminRows.map(() => "(?, ?, ?, ?, ?, ?, 0, NOW())").join(", ");
       query += placeholders;
       
-      const flatValues = admins.reduce((acc, admin) => {
+      const flatValues = adminRows.reduce((acc, admin) => {
         return acc.concat([admin.id_users, idTransaksi, tipe, judul, pesan, linkTujuan]);
       }, []);
 

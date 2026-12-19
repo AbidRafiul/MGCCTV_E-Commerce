@@ -3,6 +3,56 @@ const midtransClient = require("midtrans-client");
 const db = require("../config/database");
 const NotificationModel = require("../models/NotificationModel");
 
+const normalizeEnvFlag = (value) => {
+  if (value === undefined || value === null || value === "") return null;
+  return String(value).trim().toLowerCase() === "true";
+};
+
+const getMidtransKeyEnvironment = (key) => {
+  if (!key) return "unknown";
+  return String(key).startsWith("SB-") ? "sandbox" : "production";
+};
+
+const isMidtransProduction = () => {
+  const explicitMode = normalizeEnvFlag(process.env.MIDTRANS_IS_PRODUCTION);
+  if (explicitMode !== null) return explicitMode;
+
+  return getMidtransKeyEnvironment(process.env.MIDTRANS_SERVER_KEY) === "production";
+};
+
+const validateMidtransConfig = () => {
+  const serverKey = process.env.MIDTRANS_SERVER_KEY;
+  const clientKey = process.env.MIDTRANS_CLIENT_KEY;
+
+  if (!serverKey || !clientKey) {
+    const error = new Error("Konfigurasi Midtrans belum lengkap. Isi MIDTRANS_SERVER_KEY dan MIDTRANS_CLIENT_KEY.");
+    error.statusCode = 500;
+    throw error;
+  }
+
+  const serverEnv = getMidtransKeyEnvironment(serverKey);
+  const clientEnv = getMidtransKeyEnvironment(clientKey);
+  const productionMode = isMidtransProduction();
+  const expectedEnv = productionMode ? "production" : "sandbox";
+
+  if (serverEnv !== clientEnv || serverEnv !== expectedEnv) {
+    const error = new Error(
+      `Konfigurasi Midtrans tidak cocok. Mode backend: ${expectedEnv}, server key: ${serverEnv}, client key: ${clientEnv}.`,
+    );
+    error.statusCode = 500;
+    throw error;
+  }
+};
+
+const getMidtransErrorMessage = (error) => {
+  const apiMessage = error?.ApiResponse?.error_messages;
+  if (Array.isArray(apiMessage) && apiMessage.length > 0) {
+    return apiMessage.join(" ");
+  }
+
+  return error?.message || "Midtrans menolak pembuatan transaksi";
+};
+
 const mapMidtransStatus = (transactionStatus, fraudStatus) => {
   if (transactionStatus === "capture") {
     return fraudStatus === "accept" ? "paid" : "pending";
@@ -175,6 +225,7 @@ const createMidtransTransaction = async (req, res) => {
     const total_harga = Number(req.body.total_harga || 0);
     const items = Array.isArray(req.body.items) ? req.body.items : [];
     const metode_bayar = req.body.payment_method === "qris" ? "qris" : "transfer_bank";
+    const shipping = req.body.shipping && typeof req.body.shipping === "object" ? req.body.shipping : {};
 
     if (!id_users || !total_harga) {
       return res.status(400).json({
@@ -190,26 +241,25 @@ const createMidtransTransaction = async (req, res) => {
       });
     }
 
-    if (!process.env.MIDTRANS_SERVER_KEY || !process.env.MIDTRANS_CLIENT_KEY) {
-      return res.status(500).json({
-        success: false,
-        message: "Konfigurasi Midtrans sandbox belum lengkap",
-      });
-    }
+    validateMidtransConfig();
 
     connection = await db.getConnection();
     await connection.beginTransaction();
 
+    const itemDetails = [];
+    let calculatedTotal = 0;
+
     for (const item of items) {
       const id_produk = Number(item.id_produk || 0);
       const quantity = Number(item.quantity || 0);
+      const harga = Number(item.harga || 0);
 
-      if (!id_produk || quantity <= 0) {
+      if (!id_produk || quantity <= 0 || harga <= 0) {
         throw new Error("Data item transaksi tidak valid");
       }
 
       const [stockResult] = await connection.execute(
-        "SELECT stok FROM ms_produk WHERE id_produk = ? FOR UPDATE",
+        "SELECT nama_produk, stok FROM ms_produk WHERE id_produk = ? FOR UPDATE",
         [id_produk],
       );
 
@@ -225,12 +275,27 @@ const createMidtransTransaction = async (req, res) => {
         error.statusCode = 400;
         throw error;
       }
+
+      const subtotal = quantity * harga;
+      calculatedTotal += subtotal;
+      itemDetails.push({
+        id: String(id_produk),
+        price: Math.round(harga),
+        quantity,
+        name: String(item.nama_produk || stockResult[0].nama_produk || `Produk ${id_produk}`).slice(0, 50),
+      });
+    }
+
+    if (Math.round(calculatedTotal) !== Math.round(total_harga)) {
+      const error = new Error("Total pembayaran tidak sesuai dengan detail barang. Muat ulang halaman checkout.");
+      error.statusCode = 400;
+      throw error;
     }
 
     const [insertResult] = await connection.execute(
       `
         INSERT INTO tr_transaksi (id_users, total_harga, metode_bayar, status_bayar, tanggal_transaksi)
-        VALUES (?, ?, ?, 'pending', NOW())
+        VALUES (?, ?, ?, 'pending', NOW()) RETURNING id_transaksi
       `,
       [id_users, total_harga, metode_bayar],
     );
@@ -255,7 +320,7 @@ const createMidtransTransaction = async (req, res) => {
     const order_id = `MGCCTV-${insertId}-${Date.now()}`;
 
     const snap = new midtransClient.Snap({
-      isProduction: false,
+      isProduction: isMidtransProduction(),
       serverKey: process.env.MIDTRANS_SERVER_KEY,
       clientKey: process.env.MIDTRANS_CLIENT_KEY,
     });
@@ -265,9 +330,28 @@ const createMidtransTransaction = async (req, res) => {
         order_id,
         gross_amount: Math.round(total_harga),
       },
+      item_details: itemDetails,
+      customer_details: {
+        first_name: String(shipping.nama || req.user?.username || "Customer").slice(0, 255),
+        phone: String(shipping.no_hp || "").slice(0, 20),
+        billing_address: {
+          address: String(shipping.alamat || "").slice(0, 255),
+        },
+        shipping_address: {
+          address: String(shipping.alamat || "").slice(0, 255),
+        },
+      },
+      enabled_payments: metode_bayar === "qris" ? ["qris"] : ["bank_transfer"],
     };
 
-    const transaction = await snap.createTransaction(parameter);
+    let transaction;
+    try {
+      transaction = await snap.createTransaction(parameter);
+    } catch (midtransError) {
+      const error = new Error(`Midtrans gagal membuat transaksi: ${getMidtransErrorMessage(midtransError)}`);
+      error.statusCode = 502;
+      throw error;
+    }
     const token = transaction.token;
     const redirect_url = transaction.redirect_url;
 
@@ -294,7 +378,7 @@ const createMidtransTransaction = async (req, res) => {
       let adminUsers = [];
       try {
         const [rows] = await db.query(
-          "SELECT id FROM users WHERE role IN ('admin', 'superadmin', 'Admin', 'Superadmin', 'ADMIN', 'SUPERADMIN')"
+          "SELECT id_users AS id FROM ms_users WHERE LOWER(role) IN ('admin', 'superadmin')"
         );
         adminUsers = rows;
       } catch (adminLookupError) {

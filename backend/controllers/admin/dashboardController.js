@@ -33,16 +33,19 @@ const getDashboardStats = async (req, res) => {
     ]);
 
     // Format data kategori terlaris (Mengatasi error Typo sebelumnya)
-    const totalTerjual = kategoriTerlaris.reduce((acc, k) => acc + Number(k.total_terjual), 0) || 1;
-    const kategoriWithPercent = kategoriTerlaris.map((k) => ({
+    const kategoriRows = Array.isArray(kategoriTerlaris) ? kategoriTerlaris : [];
+    const pendapatanRows = Array.isArray(pendapatanHarian) ? pendapatanHarian : [];
+
+    const totalTerjual = kategoriRows.reduce((acc, k) => acc + Number(k.total_terjual), 0) || 1;
+    const kategoriWithPercent = kategoriRows.map((k) => ({
       nama: k.nama_kategori,
       total: Number(k.total_terjual),
       persen: Math.round((Number(k.total_terjual) / totalTerjual) * 100),
     }));
 
     // Format data grafik pendapatan harian
-    const maxHarian = Math.max(...pendapatanHarian.map((d) => Number(d.total)), 1);
-    const harianWithRatio = pendapatanHarian.map((d) => ({
+    const maxHarian = Math.max(...pendapatanRows.map((d) => Number(d.total)), 1);
+    const harianWithRatio = pendapatanRows.map((d) => ({
       tanggal: d.tanggal,
       total: Number(d.total),
       rasio: Math.round((Number(d.total) / maxHarian) * 100),
@@ -59,8 +62,8 @@ const getDashboardStats = async (req, res) => {
       },
       pendapatanHarian: harianWithRatio,
       kategoriTerlaris: kategoriWithPercent,
-      pesananTerbaru: pesananTerbaru,
-      aktivitasTerkini: aktivitasTerkini,
+      pesananTerbaru: Array.isArray(pesananTerbaru) ? pesananTerbaru : [],
+      aktivitasTerkini: Array.isArray(aktivitasTerkini) ? aktivitasTerkini : [],
     });
 
   } catch (error) {

@@ -20,9 +20,9 @@ const OrderModel = {
         t.id_users,
         u.nama AS nama_pelanggan,
         u.alamat AS alamat_pelanggan,
-        GROUP_CONCAT(
-          CONCAT(p.nama_produk, ' (x', COALESCE(dt.quantity, 0), ')')
-          ORDER BY dt.id_detail_transcation SEPARATOR ', '
+        STRING_AGG(
+          CASE WHEN dt.id_detail_transcation IS NOT NULL THEN COALESCE(p.nama_produk, 'Produk') || ' (x' || COALESCE(dt.quantity, 0) || ')' END,
+          ', ' ORDER BY dt.id_detail_transcation
         ) AS produk_ringkas,
         COALESCE(SUM(dt.quantity), 0) AS total_item
       FROM tr_transaksi t

@@ -17,7 +17,7 @@ const UserModel = {
     }
 
     if (search) {
-      query += " AND (nama LIKE ? OR email LIKE ?)";
+      query += " AND (nama ILIKE ? OR email ILIKE ?)";
       params.push(`%${search}%`, `%${search}%`);
     }
 

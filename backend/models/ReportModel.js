@@ -7,12 +7,12 @@ const buildTransactionDateFilter = (startDate, endDate, alias = "t") => {
   const params = [];
 
   if (startDate) {
-    clauses.push(`DATE(${alias}.tanggal_transaksi) >= ?`);
+    clauses.push(`(${alias}.tanggal_transaksi)::date >= ?`);
     params.push(startDate);
   }
 
   if (endDate) {
-    clauses.push(`DATE(${alias}.tanggal_transaksi) <= ?`);
+    clauses.push(`(${alias}.tanggal_transaksi)::date <= ?`);
     params.push(endDate);
   }
 
@@ -27,12 +27,12 @@ const buildRestockDateFilter = (startDate, endDate, alias = "mp") => {
   const params = [];
 
   if (startDate) {
-    clauses.push(`DATE(${alias}.tanggal) >= ?`);
+    clauses.push(`(${alias}.tanggal)::date >= ?`);
     params.push(startDate);
   }
 
   if (endDate) {
-    clauses.push(`DATE(${alias}.tanggal) <= ?`);
+    clauses.push(`(${alias}.tanggal)::date <= ?`);
     params.push(endDate);
   }
 
@@ -139,9 +139,9 @@ const ReportModel = {
           u.nama AS nama_pelanggan,
           COUNT(dt.id_detail_transcation) AS jumlah_baris_item,
           COALESCE(SUM(dt.quantity), 0) AS total_item,
-          GROUP_CONCAT(
-            CONCAT(p.nama_produk, ' x', COALESCE(dt.quantity, 0))
-            ORDER BY dt.id_detail_transcation SEPARATOR ', '
+          STRING_AGG(
+            CASE WHEN dt.id_detail_transcation IS NOT NULL THEN COALESCE(p.nama_produk, 'Produk') || ' x' || COALESCE(dt.quantity, 0) END,
+            ', ' ORDER BY dt.id_detail_transcation
           ) AS item_ringkas
         FROM tr_transaksi t
         LEFT JOIN ms_users u ON u.id_users = t.id_users

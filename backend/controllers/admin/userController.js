@@ -1,5 +1,5 @@
 const UserModel = require("../../models/UserModel"); // Memanggil si Koki
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 
 const handleUserError = (res, error, fallbackMessage) => {
   console.error(fallbackMessage, error);
@@ -91,7 +91,7 @@ const deleteAdmin = async (req, res) => {
       await UserModel.delete(id);
       return res.json({ message: "User berhasil dihapus permanen" });
     } catch (dbError) {
-      if (dbError.errno === 1451) {
+      if (dbError.errno === 1451 || dbError.code === "23503") {
         return res.status(400).json({ 
           message: "Gagal dihapus: User ini memiliki riwayat pesanan. Silakan ubah statusnya menjadi Nonaktif melalui menu Edit." 
         });

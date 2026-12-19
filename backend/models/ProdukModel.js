@@ -27,7 +27,7 @@ const ProdukModel = {
     const query = `
       INSERT INTO ms_produk 
       (nama_produk, deskripsi_produk, gambar_produk, harga_produk, stok, status_produk, ms_kategori_id_kategori, created_at) 
-      VALUES (?, ?, ?, ?, ?, 1, ?, NOW())
+      VALUES (?, ?, ?, ?, ?, 1, ?, NOW()) RETURNING id_produk
     `;
     const values = [nama_produk, deskripsi_produk, imageUrl, harga_produk, stok, ms_kategori_id_kategori];
     const [result] = await connection.query(query, values);

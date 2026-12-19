@@ -11,7 +11,7 @@ const CmsModel = {
   },
 
   insertGallery: async (section_name, url_gambar) => {
-    const query = `INSERT INTO tr_cms_galleries (section_name, url_gambar, created_at, updated_at) VALUES (?, ?, NOW(), NOW())`;
+    const query = `INSERT INTO tr_cms_galleries (section_name, url_gambar, created_at, updated_at) VALUES (?, ?, NOW(), NOW()) RETURNING id_cms_konten`;
     const [result] = await connection.query(query, [section_name || 'Galeri', url_gambar]);
     return result;
   },

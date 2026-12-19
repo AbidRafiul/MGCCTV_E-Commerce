@@ -1,4 +1,4 @@
-const ProdukModel = require("../../models/produkModel");
+const ProdukModel = require("../../models/ProdukModel");
 const cloudinary = require("cloudinary").v2;
 
 cloudinary.config({

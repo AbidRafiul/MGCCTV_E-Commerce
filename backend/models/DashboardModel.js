@@ -68,10 +68,10 @@ const DashboardModel = {
     `SELECT tanggal, total
      FROM (
        SELECT
-         DATE(created_at) AS tanggal,
+         TO_CHAR(created_at, 'YYYY-MM-DD') AS tanggal,
          COALESCE(SUM(CASE WHEN detail_total > 0 THEN detail_total ELSE total_harga END), 0) AS total
        FROM (${PAID_TRANSACTION_DETAIL_SUBQUERY}) paid_tx
-       GROUP BY DATE(created_at)
+       GROUP BY TO_CHAR(created_at, 'YYYY-MM-DD')
      ) pendapatan_harian
      ORDER BY tanggal DESC
      LIMIT 7`
@@ -104,7 +104,7 @@ const DashboardModel = {
   
   getAktivitasTerkini: () => safeQuery(
     `(SELECT CONCAT(
-        'Pesanan #ORD-', LPAD(t.id_transaksi, 4, '0'),
+        'Pesanan #ORD-', LPAD(t.id_transaksi::text, 4, '0'),
         CASE
           WHEN LOWER(COALESCE(t.status_bayar, 'pending')) = 'paid' AND LOWER(COALESCE(t.status_order, 'pending')) = 'selesai' THEN ' telah selesai'
           WHEN LOWER(COALESCE(t.status_bayar, 'pending')) = 'paid' AND LOWER(COALESCE(t.status_order, 'pending')) = 'dikirim' THEN ' sedang dikirim'

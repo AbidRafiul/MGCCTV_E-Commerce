@@ -60,7 +60,7 @@ const googleLogin = async (req, res) => {
       const username = await generateUniqueUsername(email);
 
       const [result] = await connection.query(
-        `INSERT INTO ms_users (nama, email, username, role, created_at) VALUES (?,?,?,?, NOW())`,
+        `INSERT INTO ms_users (nama, email, username, role, created_at) VALUES (?,?,?,?, NOW()) RETURNING id_users`,
         [nama, email, username, role]
       );
 

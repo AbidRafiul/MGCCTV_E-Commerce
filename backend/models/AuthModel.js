@@ -21,7 +21,7 @@ const AuthModel = {
     const [result] = await connection.query(
       `INSERT INTO ms_users 
       (nama, username, password, email, no_hp, alamat, google_id, role, created_at) 
-      VALUES (?, ?, "-", ?, "-", "-", ?, ?, NOW())`,
+      VALUES (?, ?, '-', ?, '-', '-', ?, ?, NOW()) RETURNING id_users`,
       [nama, username, email, google_id, role]
     );
     return result;
@@ -40,7 +40,7 @@ const AuthModel = {
   registerCustomer: async (nama, username, hashedPassword, email, no_hp, alamat, role) => {
     const [result] = await connection.query(
       `INSERT INTO ms_users (nama, username, password, email, no_hp, alamat, role, created_at) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, NOW()) RETURNING id_users`,
       [nama, username, hashedPassword, email, no_hp, alamat, role]
     );
     return result;
@@ -54,14 +54,13 @@ const AuthModel = {
       email,
       no_hp,
       alamat,
-      created_at,
       password_updated_at,
       last_login,
       CASE
         WHEN google_id IS NOT NULL THEN TRUE
         ELSE FALSE
       END AS is_google_account,
-      DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') AS created_at
+      TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI:SS') AS created_at
     `;
     const [rows] = await connection.query(`SELECT ${PROFILE_SELECT_FIELDS} FROM ms_users WHERE id_users = ?`, [id]);
     return rows;
@@ -116,10 +115,10 @@ const AuthModel = {
   createOtpTableIfNotExists: async () => {
     await connection.query(`
       CREATE TABLE IF NOT EXISTS tr_otp (
-        id_otp INT AUTO_INCREMENT PRIMARY KEY,
-        email VARCHAR(50) NOT NULL,
+        id_otp SERIAL PRIMARY KEY,
+        email VARCHAR(150) NOT NULL,
         otp_code VARCHAR(6) NOT NULL,
-        expired_at DATETIME NOT NULL,
+        expired_at TIMESTAMP NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);

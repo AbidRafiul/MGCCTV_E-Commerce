@@ -1,4 +1,4 @@
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const AuthModel = require('../../models/AuthModel'); // Panggil Koki kita
 
 const ubahPassword = async (req, res) => {

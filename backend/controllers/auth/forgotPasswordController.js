@@ -1,13 +1,13 @@
 const AuthModel = require("../../models/AuthModel");
 const nodemailer = require("nodemailer");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 
 // Konfigurasi nodemailer
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
+    user: process.env.EMAIL_USER || process.env.SMTP_USER,
+    pass: process.env.EMAIL_PASS || process.env.SMTP_PASS,
   },
 });
 
@@ -38,7 +38,7 @@ const forgotPassword = async (req, res) => {
 
     // Kirim email
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: process.env.SMTP_FROM || process.env.EMAIL_USER || process.env.SMTP_USER,
       to: email,
       subject: "Kode OTP Lupa Sandi - MGCCTV",
       text: `Kode OTP Anda adalah: ${otpCode}\n\nKode ini akan kadaluarsa dalam 5 menit. Mohon jangan bagikan kode ini kepada siapapun.`,

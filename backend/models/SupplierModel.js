@@ -51,7 +51,7 @@ const SupplierModel = {
       `
       INSERT INTO ms_supplier 
       (nama_supplier, no_hp, alamat, created_by, created_at, updated_at)
-      VALUES (?, ?, ?, ?, NOW(), NOW())
+      VALUES (?, ?, ?, ?, NOW(), NOW()) RETURNING id_supplier
       `,
       [nama_supplier, no_hp, alamat, created_by]
     );

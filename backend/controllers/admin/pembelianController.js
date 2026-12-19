@@ -101,17 +101,17 @@ const getPembelianList = async (req, res) => {
           u.nama AS nama_admin,
           COUNT(tp.id_tr_pembelian) AS jumlah_item,
           COALESCE(SUM(tp.jumlah), 0) AS total_barang,
-          GROUP_CONCAT(
-            CONCAT(p.nama_produk, ' x', COALESCE(tp.jumlah, 0))
-            ORDER BY tp.id_tr_pembelian SEPARATOR ', '
+          STRING_AGG(
+            CASE WHEN tp.id_tr_pembelian IS NOT NULL THEN COALESCE(p.nama_produk, '-') || ' x' || COALESCE(tp.jumlah, 0) END,
+            ', ' ORDER BY tp.id_tr_pembelian
           ) AS item_ringkas,
-          GROUP_CONCAT(
-            CONCAT(p.nama_produk, '|', COALESCE(p.harga_produk, 0))
-            ORDER BY tp.id_tr_pembelian SEPARATOR ';;'
+          STRING_AGG(
+            CASE WHEN tp.id_tr_pembelian IS NOT NULL THEN COALESCE(p.nama_produk, '-') || '|' || COALESCE(p.harga_produk, 0) END,
+            ';;' ORDER BY tp.id_tr_pembelian
           ) AS harga_produk_ringkas,
-          GROUP_CONCAT(
-            CONCAT(p.nama_produk, '|', COALESCE(p.stok, 0))
-            ORDER BY tp.id_tr_pembelian SEPARATOR ';;'
+          STRING_AGG(
+            CASE WHEN tp.id_tr_pembelian IS NOT NULL THEN COALESCE(p.nama_produk, '-') || '|' || COALESCE(p.stok, 0) END,
+            ';;' ORDER BY tp.id_tr_pembelian
           ) AS stok_produk_ringkas
         FROM ms_pembelian mp
         LEFT JOIN tr_pembelian tp ON tp.id_pembelian = mp.id_pembelian
@@ -126,7 +126,7 @@ const getPembelianList = async (req, res) => {
           mp.created_at,
           s.nama_supplier,
           u.nama
-        ORDER BY COALESCE(mp.tanggal, DATE(mp.created_at)) DESC, mp.id_pembelian DESC
+        ORDER BY COALESCE(mp.tanggal, mp.created_at::date) DESC, mp.id_pembelian DESC
         LIMIT 200
       `,
     );
@@ -185,7 +185,7 @@ const getPembelianDetail = async (req, res) => {
           tp.jumlah,
           tp.harga_beli,
           COALESCE(NULLIF(p.margin, 0), 5) AS margin,
-          CEIL(tp.harga_beli + (tp.harga_beli * COALESCE(NULLIF(p.margin, 0), 5) / 100)) AS harga_produk,
+          CEIL(tp.harga_beli + (tp.harga_beli * COALESCE(NULLIF(p.margin, 0), 5) / 100.0)) AS harga_produk,
           p.stok,
           tp.sub_total,
           p.nama_produk
@@ -246,7 +246,7 @@ const createPembelian = async (req, res) => {
     const [headerResult] = await connection.query(
       `
         INSERT INTO ms_pembelian (id_supplier, id_users, no_faktur, tanggal, total, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 0, NOW(), NOW())
+        VALUES (?, ?, ?, ?, 0, NOW(), NOW()) RETURNING id_pembelian
       `,
       [idSupplier, idUser, generatedNoFaktur, tanggal],
     );
@@ -400,7 +400,7 @@ const addPembelianItems = async (req, res) => {
         const [detailResult] = await connection.query(
           `
             INSERT INTO tr_pembelian (id_pembelian, id_produk, jumlah, harga_beli, created_at, updated_at)
-            VALUES (?, ?, ?, ?, NOW(), NOW())
+            VALUES (?, ?, ?, ?, NOW(), NOW()) RETURNING id_tr_pembelian
           `,
           [idPembelian, item.idProduk, item.jumlah, item.hargaBeli],
         );
@@ -414,7 +414,7 @@ const addPembelianItems = async (req, res) => {
       await connection.query(
         `
           UPDATE ms_produk
-          SET harga_produk = CEIL(? + (? * COALESCE(NULLIF(margin, 0), 5) / 100)),
+          SET harga_produk = CEIL(?::numeric + (?::numeric * COALESCE(NULLIF(margin, 0), 5) / 100.0)),
               updated_at = NOW()
           WHERE id_produk = ?
         `,

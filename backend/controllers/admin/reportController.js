@@ -58,6 +58,10 @@ const getTransactionReport = async (req, res) => {
       ReportModel.getTopRestockedProducts({ startDate, endDate }),
       ReportModel.getTopRestockAdmin({ startDate, endDate }),
     ]);
+    const safeSalesTransactions = Array.isArray(salesTransactions) ? salesTransactions : [];
+    const safeTopSellingProducts = Array.isArray(topSellingProducts) ? topSellingProducts : [];
+    const safeRestockTransactions = Array.isArray(restockTransactions) ? restockTransactions : [];
+    const safeTopRestockedProducts = Array.isArray(topRestockedProducts) ? topRestockedProducts : [];
 
     const salesCards = [
       {
@@ -86,7 +90,7 @@ const getTransactionReport = async (req, res) => {
       },
     ];
 
-    const salesRows = salesTransactions.map((row) => ({
+    const salesRows = safeSalesTransactions.map((row) => ({
       id: `INV-${String(row.id_transaksi).padStart(6, "0")}`,
       customer: row.nama_pelanggan || "Pelanggan",
       channel: "Website",
@@ -97,7 +101,7 @@ const getTransactionReport = async (req, res) => {
       date: row.tanggal_transaksi,
     }));
 
-    const salesInsights = topSellingProducts.map((row) => ({
+    const salesInsights = safeTopSellingProducts.map((row) => ({
       name: row.nama_produk,
       sold: Number(row.total_terjual || 0),
       revenue: Number(row.total_pendapatan || 0),
@@ -119,9 +123,9 @@ const getTransactionReport = async (req, res) => {
       },
       {
         title: "Produk Terbanyak",
-        value: topRestockedProducts[0]?.nama_produk || "-",
-        note: topRestockedProducts[0]
-          ? `${Number(topRestockedProducts[0].total_restock || 0)} unit paling sering masuk`
+        value: safeTopRestockedProducts[0]?.nama_produk || "-",
+        note: safeTopRestockedProducts[0]
+          ? `${Number(safeTopRestockedProducts[0].total_restock || 0)} unit paling sering masuk`
           : "Belum ada data restok",
         tone: "amber",
       },
@@ -135,7 +139,7 @@ const getTransactionReport = async (req, res) => {
       },
     ];
 
-    const restockRows = restockTransactions.map((row) => ({
+    const restockRows = safeRestockTransactions.map((row) => ({
       id: row.no_faktur || `PB-${String(row.id_tr_pembelian).padStart(6, "0")}`,
       product: row.nama_produk,
       jumlah: Number(row.jumlah || 0),
@@ -143,7 +147,7 @@ const getTransactionReport = async (req, res) => {
       date: row.tanggal,
     }));
 
-    const restockInsights = topRestockedProducts.map((row) => ({
+    const restockInsights = safeTopRestockedProducts.map((row) => ({
       name: row.nama_produk,
       sold: Number(row.total_restock || 0),
       revenue: 0,
